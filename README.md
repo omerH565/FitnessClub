@@ -5,6 +5,15 @@
 בשלב זה הועלו למאגר קובץ `README.md` ו-12 קבצי ה-Header של המחלקות בלבד לצורך סקירה ומשוב על מבנה המערכת. קובץ `main.cpp` וקובצי ה-`.cpp` יתווספו בהמשך.
 
 ---
+## דיאגרמת מחלקות
+
+![דיאגרמת מחלקות FitnessClub](./UML.jfif)
+
+> **הערה טכנית לשרטוט:** עקב מגבלות תחביר ב-Mermaid, שמות האופרטורים והדיסטרקטורים נכתבו בתרשים במילים לפי המיפוי: `operatorAssign` עבור `=`, `operatorPlusAssign` עבור `+=`, `operatorSubscript` עבור `[]`, `operatorEquals` עבור `==`, `operatorLessThan` עבור `<`, `operatorIncrement` עבור `++`, `operatorStreamOut` עבור `<<`, ו-`destructor` עבור `~`.
+
+
+---
+
 
 ## 1. מבנה 12 המחלקות במערכת
 
