@@ -1,3 +1,6 @@
+#include <iostream>
+#include <cstdio>
+#include <exception>
 #include "FitnessClub.h"
 #include "Address.h"
 #include "Date.h"
@@ -47,50 +50,83 @@ int main()
 	const int ACTION_OPERATORS = 7;
 	const int ACTION_EXIT = 8;
 
-	char clubName[MAX_CLUB_NAME_LEN];
-	cout << "=== FitnessClub System Setup ===\n";
-	readLine("Enter club name: ", clubName, MAX_CLUB_NAME_LEN);
-	Address clubAddress = readAddress("Club Branch Address");
-
-	FitnessClub club(clubName, clubAddress);
-	bool running = true;
-
-	while (running)
+	try
 	{
-		showMenu();
-		int choice = readInt("Choose action (1-8): ");
+		char clubName[MAX_CLUB_NAME_LEN];
+		cout << "=== FitnessClub System Setup ===\n";
+		readLine("Enter club name: ", clubName, MAX_CLUB_NAME_LEN);
+		Address clubAddress = readAddress("Club Branch Address");
 
-		switch (choice)
+		FitnessClub club(clubName, clubAddress);
+		bool running = true;
+
+		while (running)
 		{
-		case ACTION_ADD_FACILITY:
-			handleAddFacility(club);
-			break;
-		case ACTION_ADD_MEMBER:
-			handleAddMember(club);
-			break;
-		case ACTION_ADD_STAFF:
-			handleAddEmployeeOrTrainer(club);
-			break;
-		case ACTION_ADD_SESSION:
-			handleAddSession(club);
-			break;
-		case ACTION_SHOW_FACILITIES:
-			handleShowFacilities(club);
-			break;
-		case ACTION_SHOW_PEOPLE:
-			handleShowPeopleAndSessions(club);
-			break;
-		case ACTION_OPERATORS:
-			handleOperatorActions(club);
-			break;
-		case ACTION_EXIT:
-			running = false;
-			cout << "Exiting system and releasing all memory...\n";
-			break;
-		default:
-			cout << "Invalid choice. Please enter a number between 1 and 8.\n";
-			break;
+			showMenu();
+			int choice = readInt("Choose action (1-8): ");
+
+			try
+			{
+				switch (choice)
+				{
+				case ACTION_ADD_FACILITY:
+					handleAddFacility(club);
+					break;
+				case ACTION_ADD_MEMBER:
+					handleAddMember(club);
+					break;
+				case ACTION_ADD_STAFF:
+					handleAddEmployeeOrTrainer(club);
+					break;
+				case ACTION_ADD_SESSION:
+					handleAddSession(club);
+					break;
+				case ACTION_SHOW_FACILITIES:
+					handleShowFacilities(club);
+					break;
+				case ACTION_SHOW_PEOPLE:
+					handleShowPeopleAndSessions(club);
+					break;
+				case ACTION_OPERATORS:
+					handleOperatorActions(club);
+					break;
+				case ACTION_EXIT:
+					running = false;
+					cout << "Exiting system and releasing all memory...\n";
+					break;
+				default:
+					cout << "Invalid choice. Please enter a number between 1 and 8.\n";
+					break;
+				}
+			}
+			catch (const char* errorMsg)
+			{
+				cout << "Error: " << errorMsg << "\n";
+			}
+			catch (const exception& e)
+			{
+				cout << "Error: " << e.what() << "\n";
+			}
+			catch (...)
+			{
+				cout << "An unexpected error occurred during this operation.\n";
+			}
 		}
+	}
+	catch (const char* errorMsg)
+	{
+		cout << "Initialization error: " << errorMsg << "\n";
+		return 1;
+	}
+	catch (const exception& e)
+	{
+		cout << "Initialization error: " << e.what() << "\n";
+		return 1;
+	}
+	catch (...)
+	{
+		cout << "Unexpected initialization error.\n";
+		return 1;
 	}
 
 	return 0;
@@ -101,7 +137,7 @@ int main()
 void clearInputLine()
 {
 	int ch = 0;
-	while ((ch = cin.get()) != '\n' && ch != char_traits<char>::eof())
+	while ((ch = cin.get()) != '\n' && ch != EOF)
 	{
 	}
 }
@@ -114,7 +150,7 @@ bool hasOnlyWhitespaceLeft()
 		cin.get();
 		ch = cin.peek();
 	}
-	return ch == '\n' || ch == char_traits<char>::eof();
+	return ch == '\n' || ch == EOF;
 }
 
 void readLine(const char* prompt, char* buffer, int bufferSize)
@@ -123,6 +159,11 @@ void readLine(const char* prompt, char* buffer, int bufferSize)
 	{
 		cout << prompt;
 		cin.getline(buffer, bufferSize);
+
+		if (cin.eof())
+		{
+			throw "Input stream ended unexpectedly.";
+		}
 
 		if (cin.fail())
 		{
@@ -154,6 +195,11 @@ int readInt(const char* prompt)
 			return value;
 		}
 
+		if (cin.eof())
+		{
+			throw "Input stream ended unexpectedly.";
+		}
+
 		cin.clear();
 		clearInputLine();
 		cout << "Invalid integer input. Please try again.\n";
@@ -170,6 +216,11 @@ double readDouble(const char* prompt)
 		{
 			clearInputLine();
 			return value;
+		}
+
+		if (cin.eof())
+		{
+			throw "Input stream ended unexpectedly.";
 		}
 
 		cin.clear();
@@ -269,12 +320,7 @@ Employee::eRole readEmployeeRole()
 
 bool isIdAvailable(const FitnessClub& club, int id)
 {
-	if (club.findPersonById(id) != nullptr)
-	{
-		cout << "Error: A person with this ID already exists in the club.\n";
-		return false;
-	}
-	return true;
+	return club.findPersonById(id) == nullptr;
 }
 
 // ==================== Menu Display & Action Handlers ====================
@@ -307,8 +353,7 @@ void handleAddFacility(FitnessClub& club)
 
 	if (typeChoice != TYPE_GYM_HALL && typeChoice != TYPE_POOL)
 	{
-		cout << "Error: Invalid facility type selected.\n";
-		return;
+		throw "Invalid facility type selected.";
 	}
 
 	int areaSqm = readInt("Area (sqm): ");
@@ -326,8 +371,16 @@ void handleAddFacility(FitnessClub& club)
 		newFacility = new SwimmingPool(areaSqm, waterTemp, isIndoor);
 	}
 
-	club += newFacility;
-	cout << "Facility added successfully.\n";
+	try
+	{
+		club += newFacility;
+		cout << "Facility added successfully.\n";
+	}
+	catch (...)
+	{
+		delete newFacility;
+		throw;
+	}
 }
 
 void handleAddMember(FitnessClub& club)
@@ -340,7 +393,7 @@ void handleAddMember(FitnessClub& club)
 	int id = readInt("ID number: ");
 	if (!isIdAvailable(club, id))
 	{
-		return;
+		throw "A person with this ID already exists in the club.";
 	}
 
 	Address address = readAddress("Member Address");
@@ -348,8 +401,17 @@ void handleAddMember(FitnessClub& club)
 	int level = readMembershipLevel();
 
 	Person* newMember = new Member(name, id, address, joinDate, level);
-	club += newMember;
-	cout << "Member registered successfully.\n";
+
+	try
+	{
+		club += newMember;
+		cout << "Member registered successfully.\n";
+	}
+	catch (...)
+	{
+		delete newMember;
+		throw;
+	}
 }
 
 void handleAddEmployeeOrTrainer(FitnessClub& club)
@@ -366,15 +428,14 @@ void handleAddEmployeeOrTrainer(FitnessClub& club)
 
 	if (typeChoice != TYPE_EMPLOYEE && typeChoice != TYPE_TRAINER)
 	{
-		cout << "Error: Invalid staff type selected.\n";
-		return;
+		throw "Invalid staff type selected.";
 	}
 
 	readLine("Full name: ", name, MAX_NAME_LEN);
 	int id = readInt("ID number: ");
 	if (!isIdAvailable(club, id))
 	{
-		return;
+		throw "A person with this ID already exists in the club.";
 	}
 
 	Address address = readAddress("Address");
@@ -396,8 +457,16 @@ void handleAddEmployeeOrTrainer(FitnessClub& club)
 		newPerson = new Trainer(name, id, address, hourlyWage, joinDate, level, cert, maxSessions);
 	}
 
-	club += newPerson;
-	cout << "Staff member added successfully.\n";
+	try
+	{
+		club += newPerson;
+		cout << "Staff member added successfully.\n";
+	}
+	catch (...)
+	{
+		delete newPerson;
+		throw;
+	}
 }
 
 void handleAddSession(FitnessClub& club)
@@ -408,8 +477,7 @@ void handleAddSession(FitnessClub& club)
 
 	if (trainee == nullptr)
 	{
-		cout << "Error: No member (or trainer with membership) found with this ID.\n";
-		return;
+		throw "No member (or trainer with membership) found with this ID.";
 	}
 
 	Trainer* coach = nullptr;
@@ -420,13 +488,11 @@ void handleAddSession(FitnessClub& club)
 
 		if (coach == nullptr)
 		{
-			cout << "Error: No trainer found with this ID.\n";
-			return;
+			throw "No trainer found with this ID.";
 		}
 		if (coach->getSessionCount() >= coach->getMaxSessions())
 		{
-			cout << "Error: Selected trainer has reached maximum scheduled sessions.\n";
-			return;
+			throw "Selected trainer has reached maximum scheduled sessions.";
 		}
 	}
 
@@ -434,7 +500,16 @@ void handleAddSession(FitnessClub& club)
 	int durationMin = readInt("Duration (minutes): ");
 
 	TrainingSession* session = new TrainingSession(*trainee, coach, sessionDate, durationMin);
-	club += session;
+
+	try
+	{
+		club += session;
+	}
+	catch (...)
+	{
+		delete session;
+		throw;
+	}
 
 	if (coach != nullptr)
 	{
@@ -458,8 +533,11 @@ void handleShowFacilities(const FitnessClub& club)
 	for (int i = 0; i < count; i++)
 	{
 		const Facility* facility = club[i];
-		cout << "  [" << i << "] " << *facility
-			 << " | Monthly Cost: " << facility->calcMaintenanceCost() << " NIS\n";
+		if (facility != nullptr)
+		{
+			cout << "  [" << i << "] " << *facility
+				 << " | Monthly Cost: " << facility->calcMaintenanceCost() << " NIS\n";
+		}
 	}
 	cout << "Total monthly maintenance cost: " << club.calcTotalMaintenanceCost() << " NIS\n";
 }
@@ -476,8 +554,7 @@ void handleShowPeopleAndSessions(const FitnessClub& club)
 
 		if (person == nullptr)
 		{
-			cout << "Error: No person found with this ID.\n";
-			return;
+			throw "No person found with this ID.";
 		}
 
 		cout << *person << "\n";
@@ -491,7 +568,11 @@ void handleShowPeopleAndSessions(const FitnessClub& club)
 			cout << "Scheduled sessions (" << sessionCount << "/" << trainer->getMaxSessions() << "):\n";
 			for (int i = 0; i < sessionCount; i++)
 			{
-				cout << "  " << (i + 1) << ". " << *((*trainer)[i]) << "\n";
+				const TrainingSession* session = (*trainer)[i];
+				if (session != nullptr)
+				{
+					cout << "  " << (i + 1) << ". " << *session << "\n";
+				}
 			}
 		}
 	}
@@ -513,14 +594,18 @@ void handleOperatorActions(FitnessClub& club)
 	{
 		if (club.getFacilityCount() < 2)
 		{
-			cout << "Error: At least two facilities are required for comparison.\n";
-			return;
+			throw "At least two facilities are required for comparison.";
 		}
 
 		int firstIndex = readInt("First facility index: ");
 		int secondIndex = readInt("Second facility index: ");
 		const Facility* first = club[firstIndex];
 		const Facility* second = club[secondIndex];
+
+		if (first == nullptr || second == nullptr)
+		{
+			throw "Invalid facility index.";
+		}
 
 		if (*first < *second)
 		{
@@ -544,8 +629,7 @@ void handleOperatorActions(FitnessClub& club)
 
 		if (member == nullptr)
 		{
-			cout << "Error: No member found with this ID.\n";
-			return;
+			throw "No member found with this ID.";
 		}
 
 		++(*member);
@@ -560,8 +644,7 @@ void handleOperatorActions(FitnessClub& club)
 
 		if (first == nullptr || second == nullptr)
 		{
-			cout << "Error: One or both IDs were not found in the club.\n";
-			return;
+			throw "One or both IDs were not found in the club.";
 		}
 
 		if (*first == *second)
@@ -575,6 +658,6 @@ void handleOperatorActions(FitnessClub& club)
 	}
 	else
 	{
-		cout << "Error: Invalid operator action choice.\n";
+		throw "Invalid operator action choice.";
 	}
 }
